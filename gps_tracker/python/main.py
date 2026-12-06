@@ -1,76 +1,55 @@
-"""Rastreador GPS con STM32 - programa principal.
+# ============================================================
+#  main.py  -  PROGRAMA PRINCIPAL del rastreador GPS
+#
+#  Antes de ejecutar, cambia estas 2 lineas:
+# ============================================================
+SIMULAR = True       # True = GPS de mentiras (sin placa). False = STM32 de verdad
+PUERTO = "COM5"      # el puerto de tu placa (miralo en el Administrador de dispositivos)
+# ============================================================
 
-Ejemplos:
-    python main.py --simular                    # sin hardware (GPS inventado)
-    python main.py --listar-puertos             # ver en que COM esta el STM32
-    python main.py --puerto COM3                # con el STM32 de verdad (Windows)
-    python main.py --puerto /dev/ttyACM0        # con el STM32 de verdad (Linux)
-    python main.py --archivo datos/ejemplo.nmea # repetir un recorrido guardado
-
-Al cerrar la ventana se guardan recorrido.csv y recorrido.html (mapa).
-"""
-import argparse
-import sys
-
-from rastreador import (FuenteArchivo, FuenteSerial, FuenteSimulada,
-                        GraficadorEnVivo, ParserNMEA, Recorrido)
+from traductor import TraductorNMEA
+from fuentes import FuenteSerial, FuenteSimulada
+from recorrido import Recorrido
+from dibujante import Dibujante
 
 
-def crear_fuente(args):
-    """Elige la fuente segun lo que escribiste en la consola (polimorfismo)."""
-    if args.simular:
-        return FuenteSimulada()
-    if args.archivo:
-        return FuenteArchivo(args.archivo)
-    if args.puerto:
-        return FuenteSerial(args.puerto, args.baudios)
-    return None
-
-
-def main() -> int:
-    p = argparse.ArgumentParser(description="Dibuja en vivo el recorrido del GPS del STM32")
-    p.add_argument("--puerto", help="puerto serie del STM32, ej. COM3 o /dev/ttyACM0")
-    p.add_argument("--baudios", type=int, default=115200)
-    p.add_argument("--simular", action="store_true", help="usar un GPS simulado (sin hardware)")
-    p.add_argument("--archivo", help="archivo .nmea para repetir un recorrido")
-    p.add_argument("--listar-puertos", action="store_true", help="mostrar los puertos y salir")
-    p.add_argument("--csv", default="recorrido.csv", help="donde guardar los puntos")
-    p.add_argument("--mapa", default="recorrido.html", help="donde guardar el mapa web")
-    args = p.parse_args()
-
-    if args.listar_puertos:
-        for linea in FuenteSerial.listar_puertos() or ["(no se encontro ningun puerto)"]:
-            print(linea)
-        return 0
-
-    fuente = crear_fuente(args)
-    if fuente is None:
-        p.print_help()
-        print("\nUsa --simular, --archivo o --puerto.")
-        return 1
-
-    recorrido = Recorrido()
-    parser = ParserNMEA()
-    try:
-        with fuente:
-            GraficadorEnVivo(fuente, recorrido, parser).mostrar()
-    except Exception as error:  # p. ej. puerto ocupado o mal escrito
-        print(f"Error: {error}")
-        print("Consejo: cierra la consola serie de STM32CubeIDE/PuTTY y revisa el COM con --listar-puertos")
-        return 1
-
-    print(f"Puntos: {len(recorrido)}  |  Distancia: {recorrido.distancia_total_m:.0f} m"
-          f"  |  Frases con error: {parser.lineas_malas}")
-    if len(recorrido):
-        recorrido.guardar_csv(args.csv)
-        print(f"Guardado: {args.csv}")
+def main():
+    # 1) Elegir de donde salen las frases
+    if SIMULAR:
+        print("Modo SIMULACION (no hace falta la placa)")
+        fuente = FuenteSimulada()
+    else:
+        print("Conectando con la placa en", PUERTO, "...")
         try:
-            recorrido.guardar_mapa(args.mapa)
-            print(f"Guardado: {args.mapa}  (abrelo con el navegador)")
-        except ImportError:
-            print("Para el mapa web instala folium:  pip install folium")
-    return 0
+            fuente = FuenteSerial(PUERTO)
+        except Exception as error:
+            print("No se pudo abrir el puerto:", error)
+            print("-> Revisa el numero de COM y cierra cualquier otra consola serie.")
+            return
+
+    # 2) Crear los demas objetos
+    traductor = TraductorNMEA()
+    recorrido = Recorrido()
+    dibujante = Dibujante()
+
+    # 3) Repetir mientras la ventana este abierta
+    print("Cierra la ventana de la grafica para terminar.")
+    while dibujante.ventana_abierta():
+        frase = fuente.leer_frase()
+        if frase != "":
+            print(frase)                         # ver en la consola lo que llega
+        punto = traductor.traducir(frase)
+        if punto is not None:
+            recorrido.agregar(punto)
+        dibujante.dibujar(recorrido)
+
+    # 4) Al cerrar: guardar y despedirse
+    fuente.cerrar()
+    if recorrido.cantidad() > 0:
+        recorrido.guardar("recorrido.csv")
+        print("Guardado en recorrido.csv")
+    print(f"Puntos: {recorrido.cantidad()}  Distancia: {recorrido.distancia():.0f} m  "
+          f"Frases danadas: {traductor.frases_con_error}")
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+main()
