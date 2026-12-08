@@ -22,12 +22,15 @@ class Dibujante:
         self.texto = self.ejes.text(0.02, 0.98, "Esperando senal del GPS...",
                                     transform=self.ejes.transAxes, va="top",
                                     bbox=dict(facecolor="white"))
+        self._puntos_dibujados = 0          # para redibujar solo cuando hay algo nuevo
+        plt.show(block=False)
 
     def ventana_abierta(self):
         return plt.fignum_exists(self.figura.number)
 
     def dibujar(self, recorrido):
-        if recorrido.cantidad() > 0:
+        if recorrido.cantidad() > 0 and recorrido.cantidad() != self._puntos_dibujados:
+            self._puntos_dibujados = recorrido.cantidad()
             x = recorrido.longitudes()
             y = recorrido.latitudes()
             self.linea.set_data(x, y)
@@ -44,4 +47,5 @@ class Dibujante:
                                 f"Distancia: {recorrido.distancia():.0f} m\n"
                                 f"Satelites: {p.satelites}\n"
                                 f"Hora (UTC): {p.hora}")
-        plt.pause(0.05)    # deja que la ventana se redibuje
+            self.figura.canvas.draw_idle()       # redibujar (solo si hubo un punto nuevo)
+        self.figura.canvas.flush_events()        # mantener viva la ventana (sin parpadeo)
