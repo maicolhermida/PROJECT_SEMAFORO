@@ -32,8 +32,8 @@ volatile int hay_frase = 0;    // 1 = hay una frase nueva esperando
   char saludo[] = "Rastreador GPS listo\r\n";
   HAL_UART_Transmit(&huart3, (uint8_t *)saludo, strlen(saludo), 100);
 
-  // "USART6, avisame cuando llegue 1 letra del GPS"
-  HAL_UART_Receive_IT(&huart6, &letra, 1);
+  // "USART1, avisame cuando llegue 1 letra del GPS"
+  HAL_UART_Receive_IT(&huart1, &letra, 1);
 
 
 /* ---------------------------------------------------------------------
@@ -58,7 +58,7 @@ volatile int hay_frase = 0;    // 1 = hay una frase nueva esperando
  * --------------------------------------------------------------------- */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-  if (huart->Instance == USART6)               // solo si la letra vino del GPS
+  if (huart->Instance == USART1)               // solo si la letra vino del GPS
   {
     if (letra == '\n')                         // Enter = se termino la frase
     {
@@ -76,16 +76,16 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
       posicion = posicion + 1;
     }
 
-    HAL_UART_Receive_IT(&huart6, &letra, 1);   // "avisame con la siguiente letra"
+    HAL_UART_Receive_IT(&huart1, &letra, 1);   // "avisame con la siguiente letra"
   }
 }
 
 // Si se pierde una letra (error), volvemos a escuchar para no quedar sordos
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
-  if (huart->Instance == USART6)
+  if (huart->Instance == USART1)
   {
     posicion = 0;
-    HAL_UART_Receive_IT(&huart6, &letra, 1);
+    HAL_UART_Receive_IT(&huart1, &letra, 1);
   }
 }

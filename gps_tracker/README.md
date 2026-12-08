@@ -8,7 +8,7 @@ Python hasta ver tu recorrido, y después la explicación del código y las preg
 
 ```
  GPS NEO-6M ──9600──► STM32 NUCLEO-H753ZI ──USB (COM virtual, 115200)──► PC: Python
-   TX → D0 (PG9)        USART6  →  USART3 (PD8/PD9)                       gráfica en vivo
+   TX → D0 (PB7)        USART1  →  USART3 (PD8/PD9)                       gráfica en vivo
 ```
 
 | Carpeta / archivo | Qué es |
@@ -33,6 +33,6 @@ python pruebas/probar.py    # pruebas
 ```
 
 Configuración del `.ioc` (sin "default peripherals"): USART3 Asynchronous 115200 en PD8/PD9,
-USART6 Asynchronous 9600 en PG9/PG14 con *USART6 global interrupt*, PB0 como GPIO_Output.
+USART1 Asynchronous 9600 en PB7/PB6 con *USART1 global interrupt*, PB0 como GPIO_Output.
 
 ![captura](captura.png)

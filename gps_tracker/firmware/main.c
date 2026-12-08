@@ -7,7 +7,7 @@
   * para comparar y ver donde quedo cada pedazo (busca "PEDAZO").
   * Los pedazos para pegar estan en pedazos_para_pegar.c
   *
-  *   GPS TX  -> D0 (PG9  = USART6_RX), 9600 baudios
+  *   GPS TX  -> D0 (PB7  = USART1_RX), 9600 baudios
   *   PC      <- cable USB del ST-LINK (PD8/PD9 = USART3), 115200 baudios
   *   LED verde LD1 = PB0
   ******************************************************************************
@@ -38,7 +38,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 UART_HandleTypeDef huart3;
-UART_HandleTypeDef huart6;
+UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
 /* PEDAZO 2 */
@@ -54,7 +54,7 @@ void SystemClock_Config(void);
 static void MPU_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART3_UART_Init(void);
-static void MX_USART6_UART_Init(void);
+static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -90,12 +90,12 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART3_UART_Init();
-  MX_USART6_UART_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   /* PEDAZO 3 */
   char saludo[] = "Rastreador GPS listo\r\n";
   HAL_UART_Transmit(&huart3, (uint8_t *)saludo, strlen(saludo), 100);
-  HAL_UART_Receive_IT(&huart6, &letra, 1);
+  HAL_UART_Receive_IT(&huart1, &letra, 1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -216,50 +216,50 @@ static void MX_USART3_UART_Init(void)
 }
 
 /**
-  * @brief USART6 Initialization Function  (GPS, 9600 baudios)
+  * @brief USART1 Initialization Function  (GPS, 9600 baudios)
   * @param None
   * @retval None
   */
-static void MX_USART6_UART_Init(void)
+static void MX_USART1_UART_Init(void)
 {
 
-  /* USER CODE BEGIN USART6_Init 0 */
+  /* USER CODE BEGIN USART1_Init 0 */
 
-  /* USER CODE END USART6_Init 0 */
+  /* USER CODE END USART1_Init 0 */
 
-  /* USER CODE BEGIN USART6_Init 1 */
+  /* USER CODE BEGIN USART1_Init 1 */
 
-  /* USER CODE END USART6_Init 1 */
-  huart6.Instance = USART6;
-  huart6.Init.BaudRate = 9600;
-  huart6.Init.WordLength = UART_WORDLENGTH_8B;
-  huart6.Init.StopBits = UART_STOPBITS_1;
-  huart6.Init.Parity = UART_PARITY_NONE;
-  huart6.Init.Mode = UART_MODE_TX_RX;
-  huart6.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart6.Init.OverSampling = UART_OVERSAMPLING_16;
-  huart6.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  huart6.Init.ClockPrescaler = UART_PRESCALER_DIV1;
-  huart6.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&huart6) != HAL_OK)
+  /* USER CODE END USART1_Init 1 */
+  huart1.Instance = USART1;
+  huart1.Init.BaudRate = 9600;
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;
+  huart1.Init.StopBits = UART_STOPBITS_1;
+  huart1.Init.Parity = UART_PARITY_NONE;
+  huart1.Init.Mode = UART_MODE_TX_RX;
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+  huart1.Init.ClockPrescaler = UART_PRESCALER_DIV1;
+  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+  if (HAL_UART_Init(&huart1) != HAL_OK)
   {
     Error_Handler();
   }
-  if (HAL_UARTEx_SetTxFifoThreshold(&huart6, UART_TXFIFO_THRESHOLD_1_8) != HAL_OK)
+  if (HAL_UARTEx_SetTxFifoThreshold(&huart1, UART_TXFIFO_THRESHOLD_1_8) != HAL_OK)
   {
     Error_Handler();
   }
-  if (HAL_UARTEx_SetRxFifoThreshold(&huart6, UART_RXFIFO_THRESHOLD_1_8) != HAL_OK)
+  if (HAL_UARTEx_SetRxFifoThreshold(&huart1, UART_RXFIFO_THRESHOLD_1_8) != HAL_OK)
   {
     Error_Handler();
   }
-  if (HAL_UARTEx_DisableFifoMode(&huart6) != HAL_OK)
+  if (HAL_UARTEx_DisableFifoMode(&huart1) != HAL_OK)
   {
     Error_Handler();
   }
-  /* USER CODE BEGIN USART6_Init 2 */
+  /* USER CODE BEGIN USART1_Init 2 */
 
-  /* USER CODE END USART6_Init 2 */
+  /* USER CODE END USART1_Init 2 */
 
 }
 
@@ -276,7 +276,6 @@ static void MX_GPIO_Init(void)
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
-  __HAL_RCC_GPIOG_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
@@ -297,7 +296,7 @@ static void MX_GPIO_Init(void)
 /* PEDAZO 5 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-  if (huart->Instance == USART6)               // solo si la letra vino del GPS
+  if (huart->Instance == USART1)               // solo si la letra vino del GPS
   {
     if (letra == '\n')                         // Enter = se termino la frase
     {
@@ -315,17 +314,17 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
       posicion = posicion + 1;
     }
 
-    HAL_UART_Receive_IT(&huart6, &letra, 1);   // "avisame con la siguiente letra"
+    HAL_UART_Receive_IT(&huart1, &letra, 1);   // "avisame con la siguiente letra"
   }
 }
 
 // Si se pierde una letra (error), volvemos a escuchar para no quedar sordos
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
-  if (huart->Instance == USART6)
+  if (huart->Instance == USART1)
   {
     posicion = 0;
-    HAL_UART_Receive_IT(&huart6, &letra, 1);
+    HAL_UART_Receive_IT(&huart1, &letra, 1);
   }
 }
 /* USER CODE END 4 */
